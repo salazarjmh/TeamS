@@ -313,6 +313,13 @@ input,select { font-family:inherit; }
   transition:all .2s; margin-top:8px;
 }
 .btn-outline:hover { border-color:var(--warn); color:var(--warn); }
+.btn-danger {
+  width:100%; padding:11px; background:var(--ddim); color:var(--danger);
+  border:1px solid var(--danger); border-radius:var(--rsm); font-family:'Syne',sans-serif;
+  font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase;
+  transition:all .2s; margin-top:8px;
+}
+.btn-danger:hover { background:var(--danger); color:#fff; }
 .bgt-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 
 /* ══════════════════════════════════════════
@@ -365,9 +372,21 @@ input,select { font-family:inherit; }
 .btn-confirm { flex:2; padding:12px; background:var(--acc); color:#070b0f; border:none; border-radius:var(--rsm); font-family:'Syne',sans-serif; font-size:11px; font-weight:800; letter-spacing:1px; text-transform:uppercase; transition:opacity .2s; }
 .btn-confirm:hover { opacity:.85; }
 
-/* ══════════════════════════════════════════
-   INSTALL BANNER
-══════════════════════════════════════════ */
+/* ── SYNC STATUS ── */
+.sync-bar {
+  position:fixed; top:0; left:0; right:0; z-index:999;
+  padding:7px 18px; font-family:'Syne',sans-serif; font-size:11px; font-weight:700;
+  text-align:center; letter-spacing:.5px; transition:all .3s; transform:translateY(-100%);
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.sync-bar.show   { transform:translateY(0); }
+.sync-bar.syncing { background:var(--wdim); border-bottom:1px solid var(--warn); color:var(--warn); }
+.sync-bar.synced  { background:var(--adim); border-bottom:1px solid var(--acc);  color:var(--acc); }
+.sync-bar.error   { background:var(--ddim); border-bottom:1px solid var(--danger); color:var(--danger); }
+.sync-spin { display:inline-block; animation:spin .7s linear infinite; }
+@keyframes spin { to{transform:rotate(360deg)} }
+
+/* ── INSTALL BANNER ── */
 .install-banner {
   display:none; position:fixed; bottom:0; left:0; right:0;
   background:var(--s1); border-top:2px solid var(--acc);
@@ -675,6 +694,11 @@ input,select { font-family:inherit; }
               <p style="font-size:11px;color:var(--muted);margin-bottom:14px;line-height:1.65">Every 23rd — lock the current period and carry savings into the next month.</p>
               <button class="btn-outline" onclick="openModal()">📅 Replenish Budget (23rd)</button>
             </div>
+            <div class="form-card" style="margin-top:14px">
+              <div class="form-card-title">Danger Zone</div>
+              <p style="font-size:11px;color:var(--muted);margin-bottom:14px;line-height:1.65">Permanently delete all data and start completely fresh. This cannot be undone.</p>
+              <button class="btn-danger" onclick="openClearModal()">🗑️ Clear All Data</button>
+            </div>
           </div>
           <div class="form-card">
             <div class="form-card-title">Budget Settings</div>
@@ -711,12 +735,13 @@ input,select { font-family:inherit; }
 <div class="overlay" id="overlay">
   <div class="modal">
     <div class="modal-title">🎉 Start New Month</div>
-    <div class="modal-sub">Salary day! This locks the current period and carries any savings into next month's Excess budget.</div>
+    <div class="modal-sub">Salary day! This locks the current period. Whatever you saved becomes the starting <strong style="color:var(--acc)">Excess budget</strong> for next month.</div>
     <div class="modal-row"><span class="modal-key">Current Period</span><span class="modal-val" id="m-period">—</span></div>
     <div class="modal-row"><span class="modal-key">Total Spent</span><span class="modal-val" id="m-spent">—</span></div>
     <div class="modal-row"><span class="modal-key">Total Budget</span><span class="modal-val" id="m-budget">—</span></div>
-    <div class="modal-row"><span class="modal-key">Savings → Carry-Over</span><span class="modal-val" id="m-saved">—</span></div>
-    <div class="modal-row"><span class="modal-key">New Period Starts</span><span class="modal-val" id="m-newperiod">—</span></div>
+    <div class="modal-row"><span class="modal-key">Savings</span><span class="modal-val c-green" id="m-saved">—</span></div>
+    <div class="modal-row" style="background:var(--adim);margin:0 -4px;padding:10px 4px;border-radius:var(--rsm)"><span class="modal-key">↩️ Next Month's Excess Budget</span><span class="modal-val c-green" id="m-excess">—</span></div>
+    <div class="modal-row"><span class="modal-key">New Period</span><span class="modal-val" id="m-newperiod">—</span></div>
     <div class="modal-btns">
       <button class="btn-cancel"  onclick="closeModal()">Cancel</button>
       <button class="btn-confirm" onclick="confirmNewMonth()">Confirm & Replenish →</button>
@@ -724,7 +749,24 @@ input,select { font-family:inherit; }
   </div>
 </div>
 
-<!-- INSTALL BANNER -->
+<!-- CLEAR DATA MODAL -->
+<div class="overlay" id="clear-overlay">
+  <div class="modal">
+    <div class="modal-title">🗑️ Clear All Data?</div>
+    <div class="modal-sub">This will permanently delete <strong>all months, all transactions, and all budget settings</strong>. The app will reset to a blank state. This cannot be undone.</div>
+    <div class="modal-row"><span class="modal-key">Months on record</span><span class="modal-val" id="c-months">—</span></div>
+    <div class="modal-row"><span class="modal-key">Total transactions</span><span class="modal-val" id="c-txcount">—</span></div>
+    <div class="modal-row"><span class="modal-key">After clearing</span><span class="modal-val c-red">Fresh start 🌱</span></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeClearModal()">Cancel</button>
+      <button class="btn-confirm" style="background:var(--danger)" onclick="confirmClear()">Yes, Delete Everything</button>
+    </div>
+  </div>
+</div>
+
+<!-- SYNC BAR -->
+<div class="sync-bar" id="sync-bar"></div>
+
 <div class="install-banner" id="install-banner">
   <div class="install-icon">📲</div>
   <div class="install-text">
@@ -749,7 +791,8 @@ const ICONS  = {Food:'🍜',Transportation:'🚌',Gala:'🎉',Electricity:'⚡',
 const COLORS = {Food:'#ff6b6b',Transportation:'#4da6ff',Gala:'#c084fc',Electricity:'#fbbf24',Water:'#34d399',Internet:'#67e8f9',Excess:'#94a3b8'};
 const BASE_B = {Food:100,Transportation:15,Gala:20,Electricity:32,Water:10,Internet:29.25,Excess:0};
 const VIEWS  = {dashboard:'Overview',expenses:'Expenses',add:'Add Expense',history:'History'};
-const STORE_KEY = 'teamS_v4'; // single key used by both desktop & mobile
+const STORE_KEY = 'teamS_v4'; // local cache
+const GS_URL = 'https://script.google.com/macros/s/AKfycbwbUY-LBm5NayVpSFMH8L_G7ZyiTwWuwvfvGKY4AsiOLmCsGePrhXGujypfckbStxTLSQ/exec';
 
 // ── DEFAULT DATA ──
 function defaultData() {
@@ -793,8 +836,36 @@ function defaultData() {
 }
 
 // ── DB ──
-let DB = (() => { try { const s = localStorage.getItem(STORE_KEY); return s ? JSON.parse(s) : defaultData(); } catch(e) { return defaultData(); } })();
-function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch(e) {} }
+function loadLocal() { try { const s=localStorage.getItem(STORE_KEY); return s?JSON.parse(s):null; } catch(e){return null;} }
+function saveLocal(d) { try { localStorage.setItem(STORE_KEY,JSON.stringify(d)); } catch(e){} }
+
+async function loadCloud() {
+  try {
+    const res  = await fetch(GS_URL+'?action=read', {cache:'no-store'});
+    const text = await res.text();
+    const parsed = JSON.parse(text);
+    if (parsed && parsed.months) return parsed;
+  } catch(e) {}
+  return null;
+}
+
+async function saveCloud(data) {
+  try {
+    await fetch(GS_URL, {
+      method:'POST',
+      body: JSON.stringify({action:'write', data:JSON.stringify(data)})
+    });
+  } catch(e) { console.warn('Cloud save failed — saved locally'); }
+}
+
+function save() {
+  saveLocal(DB);
+  syncStatus('syncing', 'Saving…');
+  saveCloud(DB).then(() => syncStatus('synced', 'Saved & synced'))
+               .catch(() => syncStatus('error', 'Saved locally only'));
+}
+
+let DB = loadLocal() || defaultData();
 
 let _uid = (() => { let m=0; DB.months.forEach(p=>p.transactions.forEach(t=>{if(t.id>m)m=t.id;})); return m+1; })();
 const uid = () => _uid++;
@@ -804,8 +875,8 @@ const active  = () => DB.months[DB.activePeriodIdx];
 const sumTx   = p  => p.transactions.reduce((s,t)=>s+t.amount, 0);
 const sumBgt  = p  => Object.values(p.budgets).reduce((s,v)=>s+v, 0);
 const catTots = p  => { const t={}; CATS.forEach(c=>t[c]=0); p.transactions.forEach(tx=>t[tx.cat]=(t[tx.cat]||0)+tx.amount); return t; };
-const fmt2    = n  => (+n).toFixed(2);
 const fmt3    = n  => (+n).toFixed(3);
+const fmt2    = fmt3; // unified to 3 decimal places
 const fmtDate = iso=> { const d=new Date(iso+'T00:00:00'); return d.toLocaleDateString('en-US',{month:'short',day:'numeric'}); };
 function nextPeriod(endDate) {
   const d = new Date(endDate+'T00:00:00'); d.setDate(d.getDate()+1);
@@ -852,15 +923,15 @@ function renderDashboard() {
   });
 
   // KPIs
-  document.getElementById('h-spent').textContent  = fmt2(spent);
-  document.getElementById('h-budget').textContent = fmt2(budget);
+  document.getElementById('h-spent').textContent  = fmt3(spent);
+  document.getElementById('h-budget').textContent = fmt3(budget);
   const remEl = document.getElementById('h-rem');
-  remEl.textContent  = fmt2(rem);
+  remEl.textContent  = fmt3(rem);
   remEl.className    = 'kpi-val '+(rem>=0?'c-green':'c-red');
   document.getElementById('h-rem-sub').textContent  = rem>=0 ? '✓ Under budget' : '✗ Over budget';
   document.getElementById('h-rem-sub').style.color  = rem>=0 ? 'var(--acc)' : 'var(--danger)';
-  document.getElementById('h-share').textContent    = fmt2(spent/2);
-  document.getElementById('h-share-sub').textContent= 'OMR '+fmt2(spent/2)+' each';
+  document.getElementById('h-share').textContent    = fmt3(spent/2);
+  document.getElementById('h-share-sub').textContent= 'OMR '+fmt3(spent/2)+' each';
 
   // progress
   const bar=document.getElementById('h-bar');
@@ -870,7 +941,7 @@ function renderDashboard() {
 
   // carry banner
   const cb=document.getElementById('carry-banner');
-  if(p.carryOver>0){ cb.classList.add('show'); document.getElementById('carry-sub').textContent=`OMR ${fmt2(p.carryOver)} carried over from last month`; }
+  if(p.carryOver>0){ cb.classList.add('show'); document.getElementById('carry-sub').textContent=`OMR ${fmt3(p.carryOver)} carried over from last month`; }
   else cb.classList.remove('show');
 
   // category rows
@@ -883,9 +954,9 @@ function renderDashboard() {
       <div class="cat-row-head">
         <div class="cat-name"><div class="cdot" style="background:${COLORS[cat]}"></div>${ICONS[cat]} ${cat}</div>
         <div class="cat-nums">
-          <span class="cat-actual">${fmt2(a)}</span>
-          <span class="cat-bgt">/ ${fmt2(b)}</span>
-          <span class="cat-rem ${rc}">${r>=0?'+':''}${fmt2(r)}</span>
+          <span class="cat-actual">${fmt3(a)}</span>
+          <span class="cat-bgt">/ ${fmt3(b)}</span>
+          <span class="cat-rem ${rc}">${r>=0?'+':''}${fmt3(r)}</span>
         </div>
       </div>
       <div class="prog-track"><div class="prog-fill ${fc}" data-w="${cp.toFixed(1)}" style="width:0%;transition:width .9s ${.15+i*.07}s cubic-bezier(.34,1.56,.64,1)"></div></div>
@@ -900,17 +971,17 @@ function renderDashboard() {
       ${CATS.map(cat=>{
         const a=tots[cat]||0,b=p.budgets[cat]||0,r=b-a;
         return `<tr><td><span class="sdot" style="background:${COLORS[cat]}"></span>${cat}</td>
-          <td style="color:${r<0?'var(--danger)':'var(--txt)'}">${fmt2(a)}</td>
-          <td style="color:var(--muted)">${fmt2(b)}</td>
-          <td style="color:var(--muted)">${fmt2(a/2)}</td>
-          <td style="color:${r<0?'var(--danger)':'var(--acc)'}">${r>=0?'+':''}${fmt2(r)}</td></tr>`;
+          <td style="color:${r<0?'var(--danger)':'var(--txt)'}">${fmt3(a)}</td>
+          <td style="color:var(--muted)">${fmt3(b)}</td>
+          <td style="color:var(--muted)">${fmt3(a/2)}</td>
+          <td style="color:${r<0?'var(--danger)':'var(--acc)'}">${r>=0?'+':''}${fmt3(r)}</td></tr>`;
       }).join('')}
       <tr class="total-row">
         <td>Total</td>
-        <td>${fmt2(spent)}</td>
-        <td style="color:var(--muted)">${fmt2(budget)}</td>
-        <td style="color:var(--muted)">${fmt2(spent/2)}</td>
-        <td style="color:${rem<0?'var(--danger)':'var(--acc)'}">${rem>=0?'+':''}${fmt2(rem)}</td>
+        <td>${fmt3(spent)}</td>
+        <td style="color:var(--muted)">${fmt3(budget)}</td>
+        <td style="color:var(--muted)">${fmt3(spent/2)}</td>
+        <td style="color:${rem<0?'var(--danger)':'var(--acc)'}">${rem>=0?'+':''}${fmt3(rem)}</td>
       </tr>
     </tbody>`;
 
@@ -937,7 +1008,7 @@ function renderExpenses() {
     const on=catFilter===c;
     const ico=c==='All'?'🔍':ICONS[c];
     const col=COLORS[c]||'var(--muted)';
-    const amt=c==='All'?'':fmt2(tots[c]||0);
+    const amt=c==='All'?'':fmt3(tots[c]||0);
     return `<button class="cf-btn ${on?'on':''}" onclick="setCatFilter('${c}')">
       <span class="cfi">${ico}</span>
       ${c!=='All'?`<span class="cfc" style="background:${col}"></span>`:''}
@@ -971,7 +1042,7 @@ function renderAdd() {
   document.getElementById('bgt-inputs').innerHTML = CATS.map(cat=>`
     <div class="form-group" style="margin-bottom:10px">
       <label class="form-label">${ICONS[cat]} ${cat}</label>
-      <input class="form-input" id="bgt-${cat}" type="number" step="0.01" value="${fmt2(p.budgets[cat]||0)}">
+      <input class="form-input" id="bgt-${cat}" type="number" step="0.001" value="${fmt3(p.budgets[cat]||0)}">
     </div>`).join('');
 }
 
@@ -1014,7 +1085,7 @@ function renderHistory() {
         <div class="month-btn-name">${p.label.split(',')[0]} ${isAct?'<span class="act-tag">Active</span>':''}</div>
         <div class="month-btn-sub">${p.transactions.length} transactions</div>
       </div>
-      <div class="month-btn-val" style="color:${saved>=0?'var(--acc)':'var(--danger)'}">${saved>=0?'+':''}${fmt2(saved)}</div>
+      <div class="month-btn-val" style="color:${saved>=0?'var(--acc)':'var(--danger)'}">${saved>=0?'+':''}${fmt3(saved)}</div>
     </button>`;
   }).join('');
 
@@ -1033,15 +1104,15 @@ function renderMonthDetail(idx) {
   document.getElementById('month-detail').innerHTML=`
     <div class="md-head">
       <div class="md-title">${p.label} ${isAct?'<span class="act-tag">Active</span>':''}</div>
-      <div class="md-meta">${p.transactions.length} transactions${p.carryOver>0?` · ↩️ OMR ${fmt2(p.carryOver)} carried in`:''}</div>
+      <div class="md-meta">${p.transactions.length} transactions${p.carryOver>0?` · ↩️ OMR ${fmt3(p.carryOver)} carried in`:''}</div>
     </div>
     <div class="md-body">
       <div class="hist-kpis">
-        <div class="hist-kpi"><div class="hist-kpi-label">Spent</div><div class="hist-kpi-val">${fmt2(spent)}</div></div>
-        <div class="hist-kpi"><div class="hist-kpi-label">Budget</div><div class="hist-kpi-val">${fmt2(budget)}</div></div>
-        <div class="hist-kpi"><div class="hist-kpi-label">${saved>=0?'Saved':'Over'}</div><div class="hist-kpi-val" style="color:${saved>=0?'var(--acc)':'var(--danger)'}">${fmt2(Math.abs(saved))}</div></div>
+        <div class="hist-kpi"><div class="hist-kpi-label">Spent</div><div class="hist-kpi-val">${fmt3(spent)}</div></div>
+        <div class="hist-kpi"><div class="hist-kpi-label">Budget</div><div class="hist-kpi-val">${fmt3(budget)}</div></div>
+        <div class="hist-kpi"><div class="hist-kpi-label">${saved>=0?'Saved':'Over'}</div><div class="hist-kpi-val" style="color:${saved>=0?'var(--acc)':'var(--danger)'}">${fmt3(Math.abs(saved))}</div></div>
       </div>
-      ${p.carryOver>0?`<div class="hist-carry show"><div class="hist-carry-title">↩️ Carry-Over Included</div><div style="font-size:11px;color:var(--muted)">OMR ${fmt2(p.carryOver)} saved from previous month, added to this period's Excess budget.</div></div>`:''}
+      ${p.carryOver>0?`<div class="hist-carry show"><div class="hist-carry-title">↩️ Carry-Over Included</div><div style="font-size:11px;color:var(--muted)">OMR ${fmt3(p.carryOver)} saved from previous month, added to this period's Excess budget.</div></div>`:''}
       <div class="sec">Category Breakdown</div>
       <table class="sum-table" style="margin-bottom:20px">
         <thead><tr><th>Category</th><th>Actual</th><th>Budget</th><th>Share</th><th>Left</th></tr></thead>
@@ -1049,15 +1120,15 @@ function renderMonthDetail(idx) {
           ${CATS.map(cat=>{
             const a=tots[cat]||0,b=p.budgets[cat]||0,r=b-a;
             return `<tr><td><span class="sdot" style="background:${COLORS[cat]}"></span>${ICONS[cat]} ${cat}</td>
-              <td style="color:${r<0?'var(--danger)':'var(--txt)'}">${fmt2(a)}</td>
-              <td style="color:var(--muted)">${fmt2(b)}</td>
-              <td style="color:var(--muted)">${fmt2(a/2)}</td>
-              <td style="color:${r<0?'var(--danger)':'var(--acc)'}">${r>=0?'+':''}${fmt2(r)}</td></tr>`;
+              <td style="color:${r<0?'var(--danger)':'var(--txt)'}">${fmt3(a)}</td>
+              <td style="color:var(--muted)">${fmt3(b)}</td>
+              <td style="color:var(--muted)">${fmt3(a/2)}</td>
+              <td style="color:${r<0?'var(--danger)':'var(--acc)'}">${r>=0?'+':''}${fmt3(r)}</td></tr>`;
           }).join('')}
           <tr class="total-row">
-            <td>Total</td><td>${fmt2(spent)}</td><td style="color:var(--muted)">${fmt2(budget)}</td>
-            <td style="color:var(--muted)">${fmt2(spent/2)}</td>
-            <td style="color:${saved<0?'var(--danger)':'var(--acc)'}">${saved>=0?'+':''}${fmt2(saved)}</td>
+            <td>Total</td><td>${fmt3(spent)}</td><td style="color:var(--muted)">${fmt3(budget)}</td>
+            <td style="color:var(--muted)">${fmt3(spent/2)}</td>
+            <td style="color:${saved<0?'var(--danger)':'var(--acc)'}">${saved>=0?'+':''}${fmt3(saved)}</td>
           </tr>
         </tbody>
       </table>
@@ -1076,15 +1147,53 @@ function renderMonthDetail(idx) {
 // ── MODAL ──
 function openModal() {
   const p=active(), spent=sumTx(p), budget=sumBgt(p), saved=budget-spent, next=nextPeriod(p.endDate);
-  document.getElementById('m-period').textContent   = p.label;
-  document.getElementById('m-spent').textContent    = 'OMR '+fmt2(spent);
-  document.getElementById('m-budget').textContent   = 'OMR '+fmt2(budget);
-  document.getElementById('m-saved').textContent    = (saved>=0?'+ ':'')+'OMR '+fmt2(saved);
-  document.getElementById('m-saved').className      = 'modal-val '+(saved>=0?'c-green':'c-red');
+  const carryOver = Math.max(0, saved);
+  document.getElementById('m-period').textContent    = p.label;
+  document.getElementById('m-spent').textContent     = 'OMR '+fmt3(spent);
+  document.getElementById('m-budget').textContent    = 'OMR '+fmt3(budget);
+  document.getElementById('m-saved').textContent     = (saved>=0?'+ ':'')+'OMR '+fmt3(saved);
+  document.getElementById('m-saved').className       = 'modal-val '+(saved>=0?'c-green':'c-red');
+  document.getElementById('m-excess').textContent    = 'OMR '+fmt3(carryOver);
   document.getElementById('m-newperiod').textContent = next.label;
   document.getElementById('overlay').classList.add('open');
 }
 function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+
+// ── CLEAR DATA ──
+function openClearModal() {
+  const totalTx = DB.months.reduce((s, m) => s + m.transactions.length, 0);
+  document.getElementById('c-months').textContent  = DB.months.length + ' month' + (DB.months.length !== 1 ? 's' : '');
+  document.getElementById('c-txcount').textContent = totalTx + ' transaction' + (totalTx !== 1 ? 's' : '');
+  document.getElementById('clear-overlay').classList.add('open');
+}
+function closeClearModal() { document.getElementById('clear-overlay').classList.remove('open'); }
+function confirmClear() {
+  DB = defaultData();
+  // Reset to blank — no pre-loaded transactions, fresh budget
+  DB.months = [{
+    id: 'new-start',
+    label: (() => {
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth(), 23);
+      if (now.getDate() < 23) start.setMonth(start.getMonth() - 1);
+      const end = new Date(start);
+      end.setMonth(end.getMonth() + 1); end.setDate(22);
+      const si = start.toISOString().slice(0,10), ei = end.toISOString().slice(0,10);
+      return `${fmtDate(si)} – ${fmtDate(ei)}, ${end.getFullYear()}`;
+    })(),
+    startDate: (() => { const now = new Date(); const s = new Date(now.getFullYear(), now.getMonth(), 23); if(now.getDate()<23) s.setMonth(s.getMonth()-1); return s.toISOString().slice(0,10); })(),
+    endDate:   (() => { const now = new Date(); const s = new Date(now.getFullYear(), now.getMonth(), 23); if(now.getDate()<23) s.setMonth(s.getMonth()-1); const e = new Date(s); e.setMonth(e.getMonth()+1); e.setDate(22); return e.toISOString().slice(0,10); })(),
+    budgets: {...BASE_B, Food:100, Transportation:15, Gala:20, Electricity:32, Water:10, Internet:29.25, Excess:0},
+    carryOver: 0,
+    transactions: []
+  }];
+  DB.activePeriodIdx = 0;
+  save();
+  closeClearModal();
+  catFilter = 'All'; selMonth = null;
+  nav('dashboard');
+  toast('🌱 Fresh start! All data cleared.', 'ok');
+}
 function confirmNewMonth() {
   const p=active(), carryOver=Math.max(0, sumBgt(p)-sumTx(p)), next=nextPeriod(p.endDate);
   DB.months.push({ id:next.id, label:next.label, startDate:next.startDate, endDate:next.endDate,
@@ -1093,7 +1202,7 @@ function confirmNewMonth() {
   save(); closeModal();
   selMonth=null; catFilter='All';
   nav('dashboard');
-  toast('🎉 New period started! OMR '+fmt2(carryOver)+' carried over.','ok');
+  toast('🎉 New period started! OMR '+fmt3(carryOver)+' carried over.','ok');
 }
 
 // ── THEME ──
@@ -1108,6 +1217,20 @@ function toast(msg, type) {
   const el=document.getElementById('toast');
   el.textContent=msg; el.className='toast show'+(type?' '+type:'');
   clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'), 2800);
+}
+
+// ── SYNC STATUS UI ──
+let syncTimer = null;
+function syncStatus(state, msg) {
+  const el = document.getElementById('sync-bar');
+  el.className = 'sync-bar show ' + state;
+  el.innerHTML = state === 'syncing'
+    ? `<span class="sync-spin">↻</span> ${msg}`
+    : (state === 'synced' ? `✓ ${msg}` : `✕ ${msg}`);
+  clearTimeout(syncTimer);
+  if (state !== 'syncing') {
+    syncTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  }
 }
 
 // ── INSTALL PROMPT ──
@@ -1140,11 +1263,37 @@ function dismissInstall() {
 }
 
 // ── INIT ──
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('f-date').valueAsDate = new Date();
+
+  // Show local data immediately so app feels instant
   renderDashboard();
 
-  // Register service worker from sw.js (must be in same folder as index.html)
+  // Then pull latest from cloud
+  syncStatus('syncing', 'Syncing with cloud…');
+  const cloud = await loadCloud();
+  if (cloud) {
+    DB = cloud;
+    saveLocal(DB); // update local cache
+    _uid = (() => { let m=0; DB.months.forEach(p=>p.transactions.forEach(t=>{if(t.id>m)m=t.id;})); return m+1; })();
+    renderView(currentView);
+    syncStatus('synced', 'Up to date');
+  } else {
+    syncStatus('error', 'Offline — showing local data');
+  }
+
+  // Auto-refresh every 30s to pick up changes from other devices
+  setInterval(async () => {
+    const fresh = await loadCloud();
+    if (fresh) {
+      DB = fresh;
+      saveLocal(DB);
+      _uid = (() => { let m=0; DB.months.forEach(p=>p.transactions.forEach(t=>{if(t.id>m)m=t.id;})); return m+1; })();
+      renderView(currentView);
+    }
+  }, 30000);
+
+  // Register service worker
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js')
       .then(reg => console.log('SW registered', reg.scope))
